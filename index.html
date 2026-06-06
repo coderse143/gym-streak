@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+background:#000;
+color:white;
+padding:20px;
+}
+
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-top:10px;
+margin-bottom:30px;
+}
+
+.header h1{
+font-size:32px;
+}
+
+#monthName{
+  text-align:center;
+  margin-bottom:15px;
+  font-size:32px;
+}
+
+.calendar{
+display:grid;
+grid-template-columns:repeat(7,1fr);
+text-align:center;
+margin-bottom:25px;
+}
+
+.date{
+padding:10px;
+text-align:center;
+font-size:22px;
+}
+
+.today{
+width:45px;
+height:45px;
+background:white;
+color:black;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+margin:auto;
+font-weight:bold;
+}
+
+
+.today{
+width:40px;
+height:40px;
+background:white;
+color:black;
+border-radius:50%;
+display:flex;
+align-items:center;
+justify-content:center;
+margin:auto;
+font-weight:bold;
+}
+
+.today-text{
+text-align:center;
+font-size:28px;
+font-weight:bold;
+margin-bottom:25px;
+}
+
+.card{
+background:#2f2b2b;
+border-radius:20px;
+padding:20px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:20px;
+}
+
+.left{
+display:flex;
+align-items:center;
+gap:15px;
+}
+
+.check{
+width:45px;
+height:45px;
+border-radius:50%;
+background:#25c25c;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:22px;
+}
+
+.habit-name{
+font-size:22px;
+}
+
+.streak{
+font-size:32px;
+font-weight:bold;
+}
+
+.stats{
+background:#161616;
+border-radius:20px;
+padding:20px;
+margin-top:20px;
+}
+
+.stats p{
+margin:8px 0;
+}
+
+button{
+width:100%;
+padding:18px;
+border:none;
+border-radius:15px;
+font-size:20px;
+margin-top:20px;
+font-weight:bold;
+}
+
+.status{
+text-align:center;
+margin-top:10px;
+color:#bbb;
+}
+.completed{
+  width:45px;
+  height:45px;
+  background:#22c55e;
+  color:white;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin:auto;
+  font-weight:bold;
+}
+.day{
+  padding:10px;
+  font-size:20px;
+  color:#aaa;
+}
+.rest{
+  width:45px;
+  height:45px;
+  background:#facc15;
+  color:black;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin:auto;
+  font-weight:bold;
+}
+.today,
+.completed,
+.rest{
+  width:40px;
+  height:40px;
+  font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<h1 id="title">🔥 Gym Streak</h1>
+</div>
+
+<h2 id="monthName"></h2>
+
+<div class="calendar" id="calendar"></div>
+
+<div class="today-text">Today</div>
+
+<div class="card">
+<div class="left">
+<div class="check">✓</div>
+<div class="habit-name">💪 Gym Workout</div>
+</div>
+
+<div class="streak">
+<span id="streak">0</span>🔥
+</div>
+</div>
+
+<div class="stats">
+<p>🏆 Longest Streak: <span id="longest">0</span></p>
+<p>📅 Last Workout: <span id="lastDate">Never</span></p>
+</div>
+
+<button onclick="checkIn()">
+Workout Done Today
+</button>
+<button onclick="markRestDay()">
+😴 Rest Day
+</button>
+<button
+id="resetBtn"
+onclick="resetData()"
+style="display:none;">
+🗑 Reset Data
+</button>
+
+<div class="status" id="status"></div>
+
+<script>
+ 
+let streak = Number(localStorage.getItem("streak")) || 0;
+let longest = Number(localStorage.getItem("longest")) || 0;
+let workoutDates =
+JSON.parse(
+localStorage.getItem("workoutDates")
+) || [];
+let restDays =
+JSON.parse(
+localStorage.getItem("restDays")
+) || [];
+let lastDate = localStorage.getItem("lastDate");
+
+function resetData(){
+
+  localStorage.removeItem("streak");
+  localStorage.removeItem("longest");
+  localStorage.removeItem("lastDate");
+  localStorage.removeItem("workoutDates");
+  localStorage.removeItem("restDays");
+
+  streak = 0;
+  longest = 0;
+  lastDate = null;
+  workoutDates = [];
+  restDays = [];
+
+  generateCalendar();
+  updateUI();
+
+  document.getElementById("status").textContent =
+  "All data cleared 🗑";
+}
+function generateCalendar(){
+
+  const calendar =
+  document.getElementById("calendar");
+
+  calendar.innerHTML = "";
+
+  const days =
+  ["M","T","W","T","F","S","S"];
+
+  days.forEach(day=>{
+    calendar.innerHTML +=
+    `<div class="day">${day}</div>`;
+  });
+
+  const today = new Date();
+  document.getElementById("monthName").textContent =
+today.toLocaleString("default",{
+  month:"long",
+  year:"numeric"
+});
+
+  const year = today.getFullYear();
+  const month = today.getMonth();
+
+  const firstDay =
+  new Date(year, month, 1);
+
+  const lastDay =
+  new Date(year, month + 1, 0);
+
+  const startDay =
+  (firstDay.getDay() + 6) % 7;
+
+  for(let i = 0; i < startDay; i++){
+    calendar.innerHTML += `<div></div>`;
+  }
+
+  for(let day = 1; day <= lastDay.getDate(); day++){
+
+    const current =
+    new Date(year, month, day);
+
+  const fullDate =
+`${current.getFullYear()}-${
+String(current.getMonth()+1).padStart(2,"0")
+}-${
+String(current.getDate()).padStart(2,"0")
+}`;
+
+    const completed =
+    workoutDates.includes(fullDate);
+
+    const isRestDay =
+    restDays.includes(fullDate);
+
+    if(day === today.getDate()){
+
+      if(completed){
+        calendar.innerHTML +=
+        `<div class="completed">${day}</div>`;
+      }else if(isRestDay){
+        calendar.innerHTML +=
+        `<div class="rest">${day}</div>`;
+      }else{
+        calendar.innerHTML +=
+        `<div class="today">${day}</div>`;
+      }
+
+    }else if(completed){
+
+      calendar.innerHTML +=
+      `<div class="completed">${day}</div>`;
+
+    }else if(isRestDay){
+
+      calendar.innerHTML +=
+      `<div class="rest">${day}</div>`;
+
+    }else{
+
+      calendar.innerHTML +=
+      `<div class="date">${day}</div>`;
+    }
+  }
+}
+function updateUI(){
+
+  if(streak > longest){
+    longest = streak;
+    localStorage.setItem("longest", longest);
+  }
+
+  document.getElementById("streak").textContent = streak;
+  document.getElementById("longest").textContent = longest;
+  document.getElementById("lastDate").textContent =
+    lastDate || "Never";
+}
+function markRestDay(){
+
+  const now = new Date();
+
+const today =
+`${now.getFullYear()}-${
+String(now.getMonth()+1).padStart(2,"0")
+}-${
+String(now.getDate()).padStart(2,"0")
+}`;
+
+  if(workoutDates.includes(today)){
+    document.getElementById("status").textContent =
+    "Today's workout is already logged 💪";
+    return;
+  }
+
+  if(restDays.includes(today)){
+    document.getElementById("status").textContent =
+    "Already marked as Rest Day 😴";
+    return;
+  }
+
+  restDays.push(today);
+
+  localStorage.setItem(
+    "restDays",
+    JSON.stringify(restDays)
+  );
+
+  generateCalendar();
+
+  document.getElementById("status").textContent =
+  "Rest day logged 😴";
+}
+
+function checkIn(){
+
+const now = new Date();
+
+const today =
+`${now.getFullYear()}-${
+String(now.getMonth()+1).padStart(2,"0")
+}-${
+String(now.getDate()).padStart(2,"0")
+}`;
+
+  if(restDays.includes(today)){
+    document.getElementById("status").textContent =
+    "Today is already marked as a Rest Day 😴";
+    return;
+  }
+
+  if(workoutDates.includes(today)){
+    document.getElementById("status").textContent =
+    "Already logged today 💪";
+    return;
+  }
+
+  if(lastDate){
+
+    const diff =
+    (new Date(today) - new Date(lastDate))
+    /(1000*60*60*24);
+
+    if(diff === 1){
+      streak++;
+    }else{
+      streak = 1;
+    }
+
+  }else{
+    streak = 1;
+  }
+
+  lastDate = today;
+
+  workoutDates.push(today);
+
+  localStorage.setItem(
+    "workoutDates",
+    JSON.stringify(workoutDates)
+  );
+
+  localStorage.setItem("streak", streak);
+  localStorage.setItem("longest", longest);
+  localStorage.setItem("lastDate", lastDate);
+
+  generateCalendar();
+  updateUI();
+
+  document.getElementById("status").textContent =
+  "Workout logged 🔥";
+}
+let devTaps = 0;
+
+document.getElementById("title")
+.addEventListener("click", function(){
+
+  devTaps++;
+
+  if(devTaps >= 5){
+
+    document.getElementById("resetBtn")
+    .style.display = "block";
+
+    document.getElementById("status").textContent =
+    "Developer Mode Enabled 👨‍💻";
+
+    devTaps = 0;
+  }
+});
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js");
+}
+generateCalendar();
+updateUI();
+
+</script>
+
+</body>
+</html>
